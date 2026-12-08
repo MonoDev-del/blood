@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M0noDev | Blood Test</title>
+    <style>
+        /* === БАЗА === */
+        :root {
+            --bg-color: #0a0000;
+            --text-color: #ffffff;
+            --blood-color: #cc0000;
+            --blood-dark: #660000;
+            --card-bg: rgba(20, 0, 0, 0.85);
+            --border-color: #330000;
+            --glow-color: rgba(204, 0, 0, 0.4);
+        }
+        body.light {
+            --bg-color: #f5f0f0;
+            --text-color: #0a0000;
+            --blood-color: #aa0000;
+            --blood-dark: #550000;
+            --card-bg: rgba(255, 240, 240, 0.9);
+            --border-color: #ddc0c0;
+            --glow-color: rgba(170, 0, 0, 0.2);
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', -apple-system, sans-serif;
+            margin: 0; padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background 0.5s ease, color 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        #theme-toggle {
+            position: fixed;
+            top: 20px; right: 20px;
+            z-index: 100;
+            background: var(--card-bg);
+            color: var(--blood-color);
+            border: 1px solid var(--border-color);
+            padding: 10px 15px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: 0.3s;
+            backdrop-filter: blur(5px);
+            text-shadow: 0 0 10px var(--blood-color);
+        }
+        #theme-toggle:hover { box-shadow: 0 0 25px var(--glow-color); }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            border: 2px solid var(--border-color);
+            padding: 40px 30px;
+            border-radius: 4px;
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8), inset 0 0 20px rgba(204,0,0,0.1);
+            margin: 20px;
+            border-image: linear-gradient(to bottom, var(--blood-color), var(--border-color)) 1;
+        }
+
+        h1 { 
+            margin-top: 0; font-size: 28px; letter-spacing: 2px;
+            font-weight: 900; color: var(--blood-color);
+            text-shadow: 0 0 20px var(--glow-color); text-transform: uppercase;
+        }
+        
+        .subtitle {
+            color: #888; font-size: 12px; margin-bottom: 25px;
+            text-transform: uppercase; letter-spacing: 4px;
+        }
+
+        .test-progress {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 25px;
+        }
+        .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--border-color); transition: 0.3s;
+        }
+        .dot.active { 
+            background: var(--blood-color); 
+            box-shadow: 0 0 10px var(--glow-color); 
+        }
+
+        .step { display: none; animation: fadeIn 0.4s ease; }
+        .step.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .question-text {
+            font-size: 20px; font-weight: bold; margin-bottom: 20px;
+            line-height: 1.4; color: var(--text-color);
+        }
+
+        input {
+            width: 100%; padding: 15px;
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border-color);
+            border-radius: 4px; color: var(--blood-color);
+            font-size: 24px; text-align: center; font-weight: bold;
+            outline: none; box-sizing: border-box; margin-bottom: 20px;
+            transition: 0.3s; font-family: monospace;
+        }
+        body.light input { background: rgba(0,0,0,0.05); }
+        input:focus { border-color: var(--blood-color); box-shadow: 0 0 20px var(--glow-color); }
+        input::placeholder { color: #440000; }
+
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            width: 100%; padding: 15px;
+            background: transparent; color: var(--text-color);
+            border: 1px solid var(--border-color); border-radius: 4px;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+            transition: 0.3s; text-align: left; padding-left: 20px;
+            position: relative; overflow: hidden;
+        }
+        .option-btn:hover {
+            background: var(--blood-color); color: #000;
+            border-color: var(--blood-color);
+            transform: translateX(5px);
+            box-shadow: 0 0 15px var(--glow-color);
+        }
+
+        .main-btn {
+            width: 100%; padding: 16px;
+            background: transparent; color: var(--blood-color);
+            border: 2px solid var(--blood-color); border-radius: 4px;
+            font-size: 16px; font-weight: 900; text-transform: uppercase;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+            letter-spacing: 2px;
+        }
+        .main-btn:hover {
+            background: var(--blood-color); color: #000;
+            box-shadow: 0 0 30px var(--glow-color);
+            animation: shake 0.3s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+
+        #result-screen { display: none; animation: fadeIn 0.6s ease; }
+
+        .circle-container {
+            position: relative; width: 180px; height: 180px; margin: 0 auto 20px auto;
+        }
+        .circle-bg { fill: none; stroke: #220000; stroke-width: 6; }
+        .circle-progress {
+            fill: none; stroke: var(--blood-color); stroke-width: 6;
+            stroke-linecap: round; stroke-dasharray: 508;
+            stroke-dashoffset: 508;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+            filter: drop-shadow(0 0 10px var(--glow-color));
+        }
+        .circle-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); text-align: center;
+        }
+        .circle-percent { font-size: 42px; font-weight: 900; display: block; line-height: 1; color: var(--blood-color); text-shadow: 0 0 15px var(--glow-color); }
+        .circle-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 2px; margin-top: 5px; display: block; }
+
+        .sad-text {
+            font-size: 15px; color: var(--text-color); line-height: 1.6;
+            background: rgba(100, 0, 0, 0.2); padding: 15px;
+            border-left: 3px solid var(--blood-color); text-align: left;
+            margin-top: 20px;
+        }
+        .sad-text span { font-weight: bold; color: var(--blood-color); text-shadow: 0 0 5px var(--glow-color); }
+
+        .restart-btn {
+            background: transparent; color: #888; border: none;
+            margin-top: 20px; cursor: pointer; text-decoration: underline; font-size: 14px;
+        }
+
+        /* === ССЫЛКА НА САЙТ === */
+        .site-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: var(--blood-color);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px dashed var(--blood-color);
+            padding-bottom: 5px;
+            transition: 0.3s;
+        }
+        .site-link:hover {
+            color: #fff;
+            text-shadow: 0 0 10px var(--blood-color);
+            border-bottom-color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="theme-toggle" onclick="toggleTheme()">🩸</button>
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="card">
+        <h1>Тест на жизнь</h1>
+        <div class="subtitle">M0noDev / Blood edition</div>
+
+        <div class="test-progress" id="progress-dots">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+
+        <div class="step active" id="step-1">
+            <div class="question-text">Сколько тебе лет?</div>
+            <input type="number" id="input-age" placeholder="ТВОЙ ВОЗРАСТ" min="1" max="120">
+            <button class="main-btn" onclick="nextStep(1)">Далее</button>
+        </div>
+
+        <div class="step" id="step-2">
+            <div class="question-text">Ты куришь?</div>
+            <div class="options">
+                <button class="option-btn" onclick="answer(1, -10)">Да, регулярно</button>
+                <button class="option-btn" onclick="answer(1, -5)">Иногда / вейп</button>
+                <button class="option-btn" onclick="answer(1, 0)">Нет, никогда</button>
+            </div>
+        </div>
+
+        <div class="step" id="step-3">
+            <div class="question-text">Употребляешь алкоголь?</div>
+            <div class="options">
+                <button class="option-btn" onclick="answer(2, -8)">Часто</button>
+                <button class="option-btn" onclick="answer(2, -3)">По выходным</button>
+                <button class="option-btn" onclick="answer(2, 0)">Нет, вообще не пью</button>
+            </div>
+        </div>
+
+        <div class="step" id="step-4">
+            <div class="question-text">Занимаешься спортом?</div>
+            <div class="options">
+                <button class="option-btn" onclick="answer(3, 5)">Да, регулярно</button>
+                <button class="option-btn" onclick="answer(3, 0)">Иногда, для себя</button>
+                <button class="option-btn" onclick="answer(3, -5)">Нет, лежу на диване</button>
+            </div>
+        </div>
+
+        <div class="step" id="step-5">
+            <div class="question-text">Сколько ты спишь?</div>
+            <div class="options">
+                <button class="option-btn" onclick="answer(4, 3)">8+ часов</button>
+                <button class="option-btn" onclick="answer(4, 0)">6-7 часов</button>
+                <button class="option-btn" onclick="answer(4, -5)">Меньше 5 часов</button>
+            </div>
+        </div>
+
+        <div id="result-screen">
+            <div class="circle-container">
+                <svg width="180" height="180" viewBox="0 0 180 180">
+                    <circle class="circle-bg" cx="90" cy="90" r="81"></circle>
+                    <circle class="circle-progress" id="circle-progress" cx="90" cy="90" r="81"></circle>
+                </svg>
+                <div class="circle-text">
+                    <span class="circle-percent" id="result-years">0</span>
+                    <span class="circle-label">лет жизни</span>
+                </div>
+            </div>
+            <div class="sad-text" id="result-text"></div>
+            
+            <!-- ССЫЛКА НА САЙТ (В РЕЗУЛЬТАТЕ) -->
+            <a href="https://monodev-del.github.io/" class="site-link">← Вернуться на мой сайт</a>
+            
+            <button class="restart-btn" onclick="location.reload()">Пройти заново</button>
+        </div>
+    </div>
+
+    <script>
+        let userAge = 0;
+        let lifeExpectancy = 80;
+        let score = 0;
+
+        function nextStep(step) {
+            if (step === 1) {
+                userAge = parseInt(document.getElementById('input-age').value);
+                if (!userAge || userAge < 1 || userAge > 120) {
+                    alert("Введи реальный возраст от 1 до 120 лет!");
+                    return;
+                }
+            }
+            
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step-${step + 1}`).classList.add('active');
+            
+            document.querySelectorAll('.dot').forEach((dot, index) => {
+                if (index <= step) dot.classList.add('active');
+            });
+        }
+
+        function answer(stepNum, points) {
+            score += points;
+            if (stepNum === 4) {
+                showResult();
+            } else {
+                nextStep(stepNum + 1);
+            }
+        }
+
+        function showResult() {
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            document.getElementById('progress-dots').style.display = 'none';
+            
+            let finalAge = lifeExpectancy + score;
+            if (finalAge > 100) finalAge = 100;
+            if (finalAge < userAge) finalAge = userAge;
+
+            document.getElementById('result-screen').style.display = 'block';
+
+            const circle = document.getElementById('circle-progress');
+            const circumference = 2 * Math.PI * 81;
+            const percent = (finalAge / 100) * 100;
+            const offset = circumference - (percent / 100) * circumference;
+            
+            circle.style.strokeDashoffset = circumference;
+            setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+
+            let current = 0;
+            const yearsEl = document.getElementById('result-years');
+            const interval = setInterval(() => {
+                if (current >= finalAge) {
+                    clearInterval(interval);
+                    yearsEl.innerText = finalAge;
+                } else {
+                    current += 1;
+                    yearsEl.innerText = current;
+                }
+            }, 20);
+
+            let text = "";
+            if (score >= 5) {
+                text = "Ты ведешь здоровый образ жизни. У тебя есть все шансы дожить до глубокой старости. <span>Ты молодец!</span>";
+            } else if (score >= -5) {
+                text = "Средний результат. Ты не супер-атлет, но и не убиваешь себя. Может, <span>пора начать бегать по утрам?</span>";
+            } else if (score >= -15) {
+                text = "Дела плохи. Вредные привычки забирают годы твоей жизни. <span>Пора завязывать!</span>";
+            } else {
+                text = "Ты просто ходячий мертвец. С таким образом жизни тебе <span>срочно нужно что-то менять!</span>";
+            }
+            document.getElementById('result-text').innerHTML = text;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light');
+            const btn = document.getElementById('theme-toggle');
+            btn.innerHTML = document.body.classList.contains('light') ? '☀️' : '🩸';
+        }
+
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let W = canvas.width = window.innerWidth;
+        let H = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        });
+
+        const drops = [];
+        for (let i = 0; i < 50; i++) {
+            drops.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                speed: Math.random() * 2 + 1,
+                length: Math.random() * 20 + 10
+            });
+        }
+
+        function draw() {
+            ctx.fillStyle = document.body.classList.contains('light') ? 'rgba(245, 240, 240, 0.2)' : 'rgba(10, 0, 0, 0.2)';
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = document.body.classList.contains('light') ? 'rgba(170, 0, 0, 0.4)' : 'rgba(204, 0, 0, 0.4)';
+            ctx.lineWidth = 2;
+
+            for (let d of drops) {
+                ctx.beginPath();
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x, d.y + d.length);
+                ctx.stroke();
+
+                d.y += d.speed;
+
+                if (d.y > H) {
+                    d.y = -d.length;
+                    d.x = Math.random() * W;
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+    </script>
+</body>
+</html>
